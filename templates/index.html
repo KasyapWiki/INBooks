@@ -1,1 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INBooks — Indian Language Book Archive Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{ fonts_url }}" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ec;--surface:#fff;--ink:#241f1c;--soft:#6b625b;--primary:#6b2737;--primary-d:#4d1b28;--gold:#c59b27;--gold-s:#f6ebd0;--border:#e6dac3;--ok:#1f7a4d;--err:#b00020;--r:16px}
+@media(prefers-color-scheme:dark){:root{--bg:#13110f;--surface:#1d1917;--ink:#ede7e0;--soft:#b8aea4;--primary:#e28d9f;--primary-d:#f2b1bf;--gold:#e0b84a;--gold-s:#2f2818;--border:#38302a}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.hero{background:linear-gradient(135deg,#4d1b28 0%,#6b2737 55%,#a8473b 100%);color:#fff;padding:48px 20px 90px;text-align:center}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,6vw,3.2rem);margin:0 0 8px;letter-spacing:.5px}
+.hero h1 span{color:#f3d27a}
+.hero p{margin:0 auto;max-width:640px;opacity:.92;font-size:1.05rem}
+.badges{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.badges b{background:#ffffff22;border:1px solid #ffffff44;padding:5px 12px;border-radius:99px;font-size:.8rem;font-weight:500}
+.wrap{max-width:860px;margin:-60px auto 40px;padding:0 14px}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:0 10px 40px #0002;padding:26px;border-top:5px solid var(--gold)}
+.step{display:flex;align-items:center;gap:10px;margin:26px 0 10px;font-weight:700;font-size:1.05rem}
+.step:first-child{margin-top:0}
+.step i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-style:normal;font-size:.9rem}
+.hint{color:var(--soft);font-size:.88rem;margin:0 0 10px}
+.hint a{color:var(--primary)}
+input[type=password],input[type=search],select{width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible,.chip:focus-visible,.drop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;max-height:310px;overflow:auto;padding:4px}
+.chip{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface);cursor:pointer;text-align:left;color:var(--ink);transition:.15s}
+.chip:hover{border-color:var(--primary);transform:translateY(-1px)}
+.chip .n{display:block;font-size:1.15rem;font-weight:600;line-height:1.5}
+.chip .e{display:block;font-size:.75rem;color:var(--soft);font-family:Inter}
+.chip.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip.sel .e{color:#fbe4ea}
+.drop{border:2.5px dashed var(--border);border-radius:14px;padding:30px 16px;text-align:center;cursor:pointer;background:var(--gold-s);transition:.15s}
+.drop.over,.drop:hover{border-color:var(--primary)}
+.drop .ic{font-size:2.2rem}
+.drop strong{display:block}
+.drop small{color:var(--soft)}
+details{margin-top:18px;color:var(--soft)}summary{cursor:pointer;font-weight:600}
+.go{margin-top:24px;width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--primary),#a8473b);color:#fff;font:700 1.05rem Inter;cursor:pointer;box-shadow:0 6px 18px #6b273755}
+.go:disabled{opacity:.55;cursor:not-allowed}
+.sec{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:11px 13px;background:var(--gold-s);border-radius:12px;font-size:.85rem;color:var(--soft)}
+#prog{display:none;margin-top:22px}
+.bar{height:10px;background:var(--border);border-radius:99px;overflow:hidden}
+.bar div{height:100%;width:30%;background:linear-gradient(90deg,var(--gold),var(--primary));border-radius:99px;animation:mv 1.6s infinite ease-in-out}
+@keyframes mv{0%{margin-left:-30%}100%{margin-left:100%}}
+.bar.done div{animation:none;width:100%;margin:0;background:var(--ok)}
+#st{margin:10px 0 0;font-weight:600}
+#log{white-space:pre-wrap;background:#16181d;color:#d7dae0;padding:12px;border-radius:12px;font:12px/1.5 'JetBrains Mono',monospace;max-height:200px;overflow:auto;margin-top:10px}
+#out{display:none;margin-top:18px;padding:18px;border-radius:14px;background:#e8f5ee;color:#124d31;text-align:center}
+@media(prefers-color-scheme:dark){ #out{background:#12281d;color:#9ee0bd}}
+#out a{display:inline-block;margin:10px 6px 0;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700}
+#out .dl{background:var(--ok);color:#fff}#out .pv{background:var(--surface);color:var(--ink);border:1.5px solid var(--border)}
+.err{color:var(--err);font-weight:600;margin-top:12px}
+footer{text-align:center;color:var(--soft);font-size:.82rem;padding:0 14px 36px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="hero">
+<h1>IN<span>Books</span></h1>
+<p>Turn any scanned Indian-language book PDF into a rich, mobile-friendly HTML archive page with catalogue data, essays, DDC classification and an author directory.</p>
+<div class="badges"><b>22 languages</b><b>Free Gemini API</b><b>No account needed</b><b>Open knowledge</b></div>
+</header>
+<main class="wrap"><div class="card">
+<form id="f" autocomplete="off">
+<div class="step"><i>1</i> Your Gemini API key</div>
+<p class="hint">Free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It is used only for this job and never saved.</p>
+<input type="password" name="api_key" placeholder="AIza…" required>
 
+<div class="step"><i>2</i> Choose the book's language</div>
+<input type="search" id="q" placeholder="Search language… (e.g. Kannada, ಕನ್ನಡ)">
+<input type="hidden" name="lang" id="lang" value="te" required>
+<div class="langs" id="langs" role="listbox" aria-label="Book language">
+{% for code,l in languages %}
+<button type="button" class="chip{% if code=='te' %} sel{% endif %}" role="option" data-code="{{code}}" data-s="{{l.name|lower}} {{l.native}}" style="font-family:'{{l.sans}}',Inter,sans-serif">
+<span class="n">{{l.native}}</span><span class="e">{{l.name}}</span></button>
+{% endfor %}
+</div>
+
+<div class="step"><i>3</i> Upload the book PDF</div>
+<div class="drop" id="drop" tabindex="0" role="button">
+<div class="ic">📚</div>
+<strong id="fname">Drop PDF here or click to browse</strong>
+<small>One book at a time · max {{max_mb}} MB</small>
+<input type="file" name="pdf" id="pdf" accept="application/pdf" hidden required>
+</div>
+
+<details><summary>Advanced: choose AI model</summary>
+<select name="model" style="margin-top:10px"><option value="">Auto (recommended — tries all free models)</option>{% for m in models %}<option>{{m}}</option>{% endfor %}</select>
+</details>
+
+<button class="go" id="go" type="submit">✨ Generate HTML Archive</button>
+<div class="sec">🔒 <span>Keep this tab open until the file is ready. Big books can take 5–15 minutes on free quota. Files are deleted from the server after one hour.</span></div>
+</form>
+
+<div id="prog"><div class="bar" id="bar"><div></div></div><p id="st"></p><pre id="log"></pre></div>
+<div id="out"></div>
+</div></main>
+<footer>INBooks · built for Wikimedia & open-knowledge volunteers</footer>
+<script>
+const $=id=>document.getElementById(id);
+const chips=[...document.querySelectorAll('.chip')];
+chips.forEach(c=>c.onclick=()=>{chips.forEach(x=>x.classList.remove('sel'));c.classList.add('sel');$('lang').value=c.dataset.code});
+$('q').oninput=e=>{const v=e.target.value.toLowerCase().trim();chips.forEach(c=>c.style.display=c.dataset.s.includes(v)?'':'none')};
+const drop=$('drop'),pdf=$('pdf');
+drop.onclick=()=>pdf.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pdf.click()}};
+pdf.onchange=()=>{if(pdf.files[0])$('fname').textContent='📄 '+pdf.files[0].name+' ('+(pdf.files[0].size/1048576).toFixed(1)+' MB)'};
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files[0]){pdf.files=e.dataTransfer.files;pdf.onchange()}});
+$('f').onsubmit=async e=>{
+ e.preventDefault();const go=$('go');go.disabled=true;$('out').style.display='none';
+ $('prog').style.display='block';$('bar').classList.remove('done');$('st').textContent='Uploading…';$('log').textContent='';
+ let r,j;try{r=await fetch('/start',{method:'POST',body:new FormData($('f'))});j=await r.json()}catch(x){$('st').innerHTML='<span class="err">Network error. Please retry.</span>';go.disabled=false;return}
+ if(!r.ok){$('st').innerHTML='<span class="err">'+j.error+'</span>';go.disabled=false;return}
+ document.querySelector('[name=api_key]').value='';
+ const t=setInterval(async()=>{
+  let s;try{s=await (await fetch('/status/'+j.job_id)).json()}catch(x){return}
+  $('st').textContent='Status: '+s.status;$('log').textContent=s.log.join('\n');$('log').scrollTop=1e9;
+  if(s.status==='done'){clearInterval(t);go.disabled=false;$('bar').classList.add('done');$('st').textContent='✅ Done';
+   $('out').style.display='block';
+   $('out').innerHTML='<strong>Your HTML archive is ready</strong>'+(s.truncated?'<div class="err">Warning: output may be truncated. Check the end of the page.</div>':'')+
+   '<br><a class="dl" href="/download/'+j.job_id+'">⬇ Download HTML</a><a class="pv" href="/preview/'+j.job_id+'" target="_blank">👁 Preview</a>'}
+  if(s.status==='error'){clearInterval(t);go.disabled=false;$('st').innerHTML='<span class="err">'+s.error+'</span>'}
+ },3000)};
+</script></body></html>
