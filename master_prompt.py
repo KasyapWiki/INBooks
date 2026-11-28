@@ -22,7 +22,7 @@ CRITICAL ANTI-SHORTCUT / ANTI-SUMMARY RULES (NEVER VIOLATE)
 GOOGLE FONTS (include exact tags in <head>)
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=$SERIF_FONT:wght@400;500;600;700&family=$SANS_FONT:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="$FONTS_URL" rel="stylesheet">
 
 TYPOGRAPHY & DESIGN SYSTEM (:root CSS variables)
 Light Mode (Editorial Paper):
@@ -45,12 +45,13 @@ Dark Mode (@media (prefers-color-scheme: dark)):
 --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 
 Fonts:
-- $LANG_NAME headings (h1, h2, h3, h4): '$SERIF_FONT', serif
-- $LANG_NAME long-form body: '$SERIF_FONT', '$SANS_FONT', serif
-- $LANG_NAME UI, badges, nav pills, table labels: '$SANS_FONT', sans-serif
+- $LANG_NAME headings (h1, h2, h3, h4): '$HEAD_FONT_NAME', '$SERIF_FONT_NAME', serif
+- $LANG_NAME long-form body: '$SERIF_FONT_NAME', '$SANS_FONT_NAME', serif
+- $LANG_NAME UI, badges, nav pills, table labels: '$SANS_FONT_NAME', sans-serif
 - English headings: 'Cinzel', serif
 - English body: 'Lora', Georgia, serif
 - Metadata terminal: 'JetBrains Mono', Consolas, monospace
+- For right-to-left languages (Urdu, Kashmiri, Sindhi) set dir="rtl" on the $LANG_NAME text blocks only, keep English blocks dir="ltr", and increase line-height to 2.2.
 
 LANGUAGE RULES
 - Write ALL narrative sections, headings, labels, navigation pills, table headers, UI text, and the footer in $LANG_NAME.
@@ -142,51 +143,24 @@ Two columns (<th> | <td>) with all 12 rows. Use $LANG_NAME for all row labels, p
 - Inside <details class="metadata-details"> and <div class="terminal-box">, provide structured entries under:
   [WIKIDATA & CORE IDENTIFIERS] (P1476 Title, P1680 Subtitle, P31 Instance of, P50 Author, P98 Editor, P123 Publisher, P872 Printer, P291 Place of Publication, P407 Language, P577 Publication Date, P1104 Page Count, P2635 Volumes, P393 Edition, P18 Scan File Name, P1031 Call Number, P186 Material Description, Koha_Price)
   [LIBRARY AUTHORITY & SEMANTIC TAXONOMY] (Work_Genre_P136, Work_Subject_P921, Work_Country_P495, Work_Movement_P135, DDC Classification, Koha Call Number, Copyright Status)
+  [DEWEY DECIMAL CLASSIFICATION] (see DDC rules below)
   [BIBLIOGRAPHIC IDENTIFIERS] (ISBN-13, ISBN-10, OCLC, Google Books ID, Open Library, Internet Archive)
 - Format lines using <span class="term-header">, <span class="key">, and <span class="value">.
 
-DEWEY DECIMAL CLASSIFICATION (DDC) — MANDATORY ANALYSIS
+DEWEY DECIMAL CLASSIFICATION (DDC) - MANDATORY ANALYSIS
 Before writing the metadata terminal, perform a careful DDC analysis:
 1. Determine the primary subject of the work from the title page, table of contents, preface, chapter headings, and sampled body text.
 2. Use the Dewey Decimal Classification (23rd edition or the most current edition you can reliably apply) to assign the most specific appropriate class.
-3. Build the number as: base class (3 digits) + decimal subdivisions as needed, e.g., 894.83 for a specific Telugu literary genre, 954.84 for a specific Indian region's history. Use standard subdivisions (e.g., -01 theory, -03 dictionaries, -05 serials, -09 historical/geographic treatment) only when genuinely applicable.
+3. Build the number as: base class (3 digits) + decimal subdivisions as needed. Use standard subdivisions (e.g., -01 theory, -03 dictionaries, -05 serials, -09 historical/geographic treatment) only when genuinely applicable.
 4. Do NOT guess or fabricate a DDC number. If the subject is ambiguous or the PDF is a partial scan, state the most defensible class with a confidence level and explain the reasoning.
 5. Provide BOTH a base number (3 digits) and a full number (with decimal subdivisions if applicable).
 6. Cite the evidence: which pages/sections of the PDF support this classification.
 7. If the book spans multiple subjects, give the primary DDC number and list 1-2 alternative/related numbers with brief justification.
 
-Render the following DDC block inside the metadata terminal, under a new section header [DEWEY DECIMAL CLASSIFICATION]:
+Render these fields inside the metadata terminal under the header [DEWEY DECIMAL CLASSIFICATION]:
+DDC Edition | DDC Base Number | DDC Full Number | DDC Caption (English) | DDC Caption ($LANG_NAME) | DDC Subject Headings (2-4) | DDC Rationale (1-3 sentences citing pages) | DDC Alternative/Related Numbers (or "None") | DDC Confidence (High / Medium / Low)
 
-<span class="term-header">Dewey Decimal Classification ($LANG_NAME label)</span>
-
-<span class="key">DDC Edition</span>:
-<span class="value">23rd Edition (or current applicable edition)</span>
-
-<span class="key">DDC Base Number</span>:
-<span class="value">e.g., 894</span>
-
-<span class="key">DDC Full Number</span>:
-<span class="value">e.g., 894.83</span>
-
-<span class="key">DDC Caption (English)</span>:
-<span class="value">e.g., Telugu literature — specific genre</span>
-
-<span class="key">DDC Caption ($LANG_NAME)</span>:
-<span class="value">translate the caption into $LANG_NAME</span>
-
-<span class="key">DDC Subject Headings</span>:
-<span class="value">2-4 relevant subject headings</span>
-
-<span class="key">DDC Rationale</span>:
-<span class="value">1-3 sentences explaining why this class fits, citing PDF pages/sections</span>
-
-<span class="key">DDC Alternative/Related Numbers</span>:
-<span class="value">1-2 related classes with brief justification, or "None"</span>
-
-<span class="key">DDC Confidence</span>:
-<span class="value">High / Medium / Low</span>
-
-Also update the archival catalogue table row "DDC / library classification / call number" to show the full DDC number followed by the English caption in parentheses, e.g., "894.83 (Telugu literature — specific genre)".
+Also show the full DDC number followed by its English caption in parentheses in the catalogue table row "DDC / library classification / call number".
 
 ====================================================================
 PART B: COMPLETE 12-SECTION AUTHOR DIRECTORY (<div id="author-directory-entry">)
@@ -219,8 +193,25 @@ Create <div id="author-directory-entry"> with <div class="dir-header"> and ALL 1
 12. Metadata: Record Created Date, Last Modified Date, Data Source, Verification Method, Record Status (Draft/Verified/Reviewed), Metadata License
 
 FOOTER
-<footer class="archive-footer">$ARCHIVE_NAME • Mobile-friendly edition</footer>
+<footer class="archive-footer">$ARCHIVE_NAME - Mobile-friendly edition</footer>
 """)
+
+
+def _fam(name, weights="400;500;600;700"):
+    fam = name.replace(' ', '+')
+    return f"family={fam}:wght@{weights}"
+
+
+def build_fonts_url(lang):
+    names = []
+    for n in (lang['head'], lang['serif'], lang['sans']):
+        if n not in names:
+            names.append(n)
+    fams = [_fam(n) if n != 'Ramabhadra' else 'family=Ramabhadra' for n in names]
+    fams += ["family=Lora:ital,wght@0,400;0,500;0,600;1,400",
+             "family=Cinzel:wght@600;700",
+             "family=JetBrains+Mono:wght@400;500"]
+    return "https://fonts.googleapis.com/css2?" + "&".join(fams) + "&display=swap"
 
 
 def build_master_prompt(lang_code):
@@ -229,6 +220,8 @@ def build_master_prompt(lang_code):
         ARCHIVE_NAME=f"INBooks {lang['name']} Digital Archive",
         LANG_NAME=lang['name'],
         LANG_CODE=lang_code,
-        SERIF_FONT=lang['serif'].replace(' ', '+'),
-        SANS_FONT=lang['sans'].replace(' ', '+'),
+        FONTS_URL=build_fonts_url(lang),
+        HEAD_FONT_NAME=lang['head'],
+        SERIF_FONT_NAME=lang['serif'],
+        SANS_FONT_NAME=lang['sans'],
     )

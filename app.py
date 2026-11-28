@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import os, re, time, uuid, shutil, tempfile, subprocess, threading
 from datetime import datetime
-from flask import Flask, request, jsonify, send_file, render_template_string, abort
+from flask import Flask, request, jsonify, send_file, render_template, abort
 from google import genai
 from google.genai import types
 from languages import LANGUAGES
@@ -25,6 +25,14 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 SLOTS = threading.Semaphore(MAX_CONCURRENT_JOBS)
+SORTED_LANGS = sorted(LANGUAGES.items(), key=lambda kv: kv[1]["name"])
+
+
+def ui_fonts_url():
+    fams = sorted({l["sans"] for l in LANGUAGES.values()})
+    q = "&".join("family=" + f.replace(" ", "+") + ":wght@500;600" for f in fams)
+    return ("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
+            "&family=Playfair+Display:wght@600;700&" + q + "&display=swap")
 
 
 def max_tokens(m):
@@ -117,13 +125,15 @@ def log(job_id, msg):
 def prepare_pdf(client, pdf_path, workdir, job_id):
     size_mb = os.path.getsize(pdf_path) / 1048576
     if size_mb <= INLINE_LIMIT_MB:
-        log(job_id, f"PDF {size_mb:.1f}MB -> inline")
-        return types.Part.from_bytes(data=open(pdf_path, "rb").read(), mime_type="application/pdf"), None
+        log(job_id, f"PDF {size_mb:.1f} MB - sending inline")
+        with open(pdf_path, "rb") as fh:
+            return types.Part.from_bytes(data=fh.read(), mime_type="application/pdf"), None
     for tag, q in (("ebook", "/ebook"), ("screen", "/screen")):
         out = os.path.join(workdir, f"c_{tag}.pdf")
         if compress_pdf(pdf_path, out, q) and os.path.getsize(out) / 1048576 <= INLINE_LIMIT_MB:
-            log(job_id, f"Compressed ({tag}) -> inline")
-            return types.Part.from_bytes(data=open(out, "rb").read(), mime_type="application/pdf"), None
+            log(job_id, f"Compressed ({tag}) - sending inline")
+            with open(out, "rb") as fh:
+                return types.Part.from_bytes(data=fh.read(), mime_type="application/pdf"), None
     log(job_id, "Uploading via Files API...")
     up = client.files.upload(file=pdf_path, config=types.UploadFileConfig(mime_type="application/pdf"))
     waited = 0
@@ -178,7 +188,7 @@ def generate(client, part, pdf_name, lang_code, models, job_id):
             if is_daily_quota(err):
                 dead.add(model); log(job_id, f"{model}: daily quota finished"); continue
             if "429" in err or "RESOURCE_EXHAUSTED" in err:
-                cooldown[model] = time.monotonic() + retry_delay(err); log(job_id, f"{model}: rate-limited"); continue
+                cooldown[model] = time.monotonic() + retry_delay(err); log(job_id, f"{model}: rate-limited, waiting"); continue
             cooldown[model] = time.monotonic() + (10 + attempt * 2)
             log(job_id, f"{model}: error, retrying")
     raise RuntimeError("Could not generate HTML. Please try again after a short while.")
@@ -226,49 +236,10 @@ def cleanup_loop():
 threading.Thread(target=cleanup_loop, daemon=True).start()
 
 
-PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>INBooks — PDF to HTML Archive</title>
-<style>
-body{font-family:system-ui,sans-serif;background:#f7f3ec;color:#241f1c;margin:0;padding:16px}
-.card{max-width:720px;margin:0 auto;background:#fff;border-top:5px solid #6b2737;border-radius:12px;padding:24px;box-shadow:0 6px 24px #0001}
-h1{font-size:1.3rem;color:#6b2737;margin-top:0}label{display:block;margin:14px 0 4px;font-weight:600}
-input[type=password],input[type=file],select{width:100%;padding:10px;border:1px solid #e6dac3;border-radius:8px;box-sizing:border-box}
-button{margin-top:18px;background:#6b2737;color:#fff;border:0;padding:12px 22px;border-radius:8px;font-size:1rem;cursor:pointer}
-button:disabled{opacity:.5}.note{color:#5c534c;font-size:.9rem;background:#f6ebd0;padding:10px;border-radius:8px}
-#log{white-space:pre-wrap;background:#16181d;color:#d7dae0;padding:12px;border-radius:8px;font:12px monospace;max-height:240px;overflow:auto;margin-top:14px;display:none}
-#out a{display:inline-block;margin:14px 8px 0 0;background:#c59b27;color:#000;padding:10px 18px;border-radius:8px;text-decoration:none}
-.err{color:#b00020;margin-top:12px}
-</style></head><body><div class="card">
-<h1>INBooks — PDF to HTML Archive Generator</h1>
-<p class="note">Your Gemini API key is held in memory only for the duration of this job; it is never saved. Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Keep this tab open until the file is ready.</p>
-<form id="f">
-<label>Gemini API Key</label><input type="password" name="api_key" autocomplete="off" required>
-<label>Book Language</label>
-<select name="lang" required>{% for code,l in languages.items() %}<option value="{{code}}">{{l.name}} — {{l.native}}</option>{% endfor %}</select>
-<label>PDF File (max {{max_mb}} MB)</label><input type="file" name="pdf" accept="application/pdf" required>
-<label>Model (optional)</label>
-<select name="model"><option value="">Auto (failover)</option>{% for m in models %}<option>{{m}}</option>{% endfor %}</select>
-<button id="go">Generate HTML</button></form>
-<div id="status"></div><pre id="log"></pre><div id="out"></div></div>
-<script>
-const f=document.getElementById('f'),st=document.getElementById('status'),lg=document.getElementById('log'),out=document.getElementById('out'),go=document.getElementById('go');
-f.onsubmit=async e=>{e.preventDefault();go.disabled=true;out.innerHTML='';st.textContent='Uploading...';lg.style.display='block';lg.textContent='';
-const r=await fetch('/start',{method:'POST',body:new FormData(f)});const j=await r.json();
-if(!r.ok){st.innerHTML='<div class="err">'+j.error+'</div>';go.disabled=false;return}
-f.querySelector('[name=api_key]').value='';
-const t=setInterval(async()=>{const s=await (await fetch('/status/'+j.job_id)).json();
-st.textContent='Status: '+s.status;lg.textContent=s.log.join('\n');lg.scrollTop=lg.scrollHeight;
-if(s.status==='done'){clearInterval(t);go.disabled=false;
-out.innerHTML=(s.truncated?'<div class="err">Warning: output may be truncated.</div>':'')+
-'<a href="/download/'+j.job_id+'">⬇ Download</a><a href="/preview/'+j.job_id+'" target="_blank">Preview</a>'}
-if(s.status==='error'){clearInterval(t);go.disabled=false;st.innerHTML='<div class="err">'+s.error+'</div>'}},3000)};
-</script></body></html>"""
-
-
 @app.get("/")
 def index():
-    return render_template_string(PAGE, languages=LANGUAGES, models=MODELS, max_mb=MAX_UPLOAD_MB)
+    return render_template("index.html", languages=SORTED_LANGS, models=MODELS,
+                           max_mb=MAX_UPLOAD_MB, fonts_url=ui_fonts_url())
 
 
 @app.post("/start")
